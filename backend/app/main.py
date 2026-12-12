@@ -8,6 +8,8 @@ from app.api.analytics import router as analytics_router
 
 from app.api.anime import router as anime_router
 
+from app.api.auth import router as auth_router
+
 from fastapi.middleware.cors import CORSMiddleware
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,6 +20,7 @@ app = FastAPI(title="AniVerse API", version="0.1.0", lifespan=lifespan)
 
 app.include_router(analytics_router)
 app.include_router(anime_router)
+app.include_router(auth_router)
 
 app.add_middleware(
     CORSMiddleware,
