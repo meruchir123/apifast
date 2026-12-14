@@ -10,6 +10,10 @@ from app.api.anime import router as anime_router
 
 from app.api.auth import router as auth_router
 
+from app.api.watchlist import router as watchlist_router
+
+from app.api.pipeline import router as pipeline_router
+
 from fastapi.middleware.cors import CORSMiddleware
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -21,6 +25,8 @@ app = FastAPI(title="AniVerse API", version="0.1.0", lifespan=lifespan)
 app.include_router(analytics_router)
 app.include_router(anime_router)
 app.include_router(auth_router)
+app.include_router(watchlist_router)
+app.include_router(pipeline_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,6 +34,7 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1|192\.168(?:\.\d{1,3}){2}|10(?:\.\d{1,3}){3}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}):5173",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

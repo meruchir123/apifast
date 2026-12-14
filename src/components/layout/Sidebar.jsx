@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { LayoutDashboard, Compass, BarChart3, MessageSquare, Star, GitBranch, Settings, ChevronLeft, ChevronRight, Sparkles, } from 'lucide-react';
+import { LayoutDashboard, Compass, BarChart3, MessageSquare, Star, GitBranch, Settings, ChevronLeft, ChevronRight, Sparkles, BookmarkCheck } from 'lucide-react';
 const NAV_ITEMS = [
     { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard className="w-5 h-5"/> },
     { label: 'Explore Anime', path: '/explore', icon: <Compass className="w-5 h-5"/> },
@@ -8,6 +8,11 @@ const NAV_ITEMS = [
     { label: 'Reviews', path: '/reviews', icon: <MessageSquare className="w-5 h-5"/> },
     { label: 'Recommendations', path: '/recommendations', icon: <Star className="w-5 h-5"/> },
     { label: 'Pipeline', path: '/pipeline', icon: <GitBranch className="w-5 h-5"/> },
+    {
+  label: 'My Watchlist',
+  path: '/watchlist',
+  icon: <BookmarkCheck className="w-5 h-5" />,
+},
 ];
 export function Sidebar() {
     const [collapsed, setCollapsed] = useState(false);

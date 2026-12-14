@@ -78,8 +78,8 @@ export function Home() {
             </button>))}
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="text-white/80 hover:text-white hover:bg-white/10">Login</Button>
-          <Button size="sm" className="shadow-lg">Sign Up</Button>
+          <Button variant="ghost" size="sm" className="text-white/80 hover:text-white hover:bg-white/10" onClick={() => navigate('/login')}>Login</Button>
+          <Button size="sm" className="shadow-lg" onClick={() => navigate('/signup')}>Sign Up</Button>
         </div>
       </nav>
 

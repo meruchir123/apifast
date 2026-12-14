@@ -1,0 +1,19 @@
+genre,anime_count,average_score,average_popularity,rated_anime
+Action,270,7.72,312234.0,270
+Drama,246,7.99,316626.0,246
+Comedy,227,7.65,274192.0,227
+Fantasy,189,7.69,294105.0,189
+Romance,158,7.56,254976.0,158
+Adventure,157,7.81,313219.0,157
+Supernatural,150,7.85,321800.0,150
+Slice of Life,125,7.77,253462.0,125
+Psychological,95,7.93,305017.0,95
+Mystery,88,7.9,310152.0,88
+Sci-Fi,82,7.73,276225.0,82
+Ecchi,59,7.23,235029.0,59
+Thriller,41,7.96,326902.0,41
+Horror,33,7.55,315352.0,33
+Sports,17,8.04,261146.0,17
+Mecha,12,7.99,331848.0,12
+Music,10,8.04,246962.0,10
+Mahou Shoujo,1,8.3,337154.0,1

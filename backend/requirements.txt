@@ -6,3 +6,5 @@ pydantic-settings
 email-validator
 httpx
 python-dotenv
+PyJWT
+pwdlib[argon2]

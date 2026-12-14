@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from ..models import Anime, Genre, Review, User
+from ..models import Anime, Genre, Review, User, PipelineRun
 from ..models.base import Base
 
 load_dotenv()

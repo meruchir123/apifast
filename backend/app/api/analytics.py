@@ -1,6 +1,6 @@
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import case, distinct, func, select
+from sqlalchemy import case, distinct, func, select, text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -8,21 +8,43 @@ from app.models import Anime, Genre
 
 router = APIRouter(prefix="/api/analytics", tags=["Analytics"])
 
-# 1. Overall dashboard KPIs
+
+# Helper: safely convert numeric values
+def safe_float(value, digits=2):
+    if value is None:
+        return None
+    return round(float(value), digits)
+
+
+# 1. Overall dashboard KPIs - Gold + operational PostgreSQL
 @router.get("/overview")
 def get_overview(db: Session = Depends(get_db)):
-    total_anime = db.scalar(
-        select(func.count()).select_from(Anime)
-    ) or 0
 
-    average_score = db.scalar(
-        select(func.avg(Anime.score))
-        .where(Anime.score.is_not(None))
-    )
+    result = db.execute(
+        text("""
+            SELECT
+                total_anime,
+                average_score,
+                rated_anime,
+                unrated_anime,
+                average_popularity,
+                score_coverage_pct
+            FROM analytics.gold_overview
+            LIMIT 1
+        """)
+    ).mappings().first()
 
-    total_genres = db.scalar(
-        select(func.count()).select_from(Genre)
-    ) or 0
+    if result is None:
+        return {
+            "total_anime": 0,
+            "average_score": None,
+            "total_genres": 0,
+            "adult_anime_count": 0,
+        }
+
+    total_genres = db.execute(
+        text("SELECT COUNT(*) FROM analytics.gold_genre_metrics")
+    ).scalar() or 0
 
     adult_count = db.scalar(
         select(func.count())
@@ -31,93 +53,92 @@ def get_overview(db: Session = Depends(get_db)):
     ) or 0
 
     return {
-        "total_anime": total_anime,
-        "average_score": (
-            round(float(average_score), 2)
-            if average_score is not None else None
-        ),
+        "total_anime": result["total_anime"] or 0,
+        "average_score": safe_float(result["average_score"]),
         "total_genres": total_genres,
         "adult_anime_count": adult_count,
     }
 
 
-# 2. Number of anime in each genre
+# 2. Number of anime in each genre - Gold
 @router.get("/genres")
 def get_genre_distribution(db: Session = Depends(get_db)):
-    results = db.execute(
-        select(
-            Genre.name,
-            func.count(distinct(Anime.id)).label("anime_count"),
-        )
-        .select_from(Genre)
-        .join(Genre.anime)
-        .group_by(Genre.id, Genre.name)
-        .order_by(func.count(distinct(Anime.id)).desc())
-    ).all()
-
-    return [
-        {"genre": name, "anime_count": count}
-        for name, count in results
-    ]
-
-
-# 3. Distribution of anime scores
-@router.get("/ratings")
-def get_rating_distribution(db: Session = Depends(get_db)):
-    bucket = case(
-        (Anime.score < 2, "0-2"),
-        (Anime.score < 4, "2-4"),
-        (Anime.score < 6, "4-6"),
-        (Anime.score < 8, "6-8"),
-        else_="8-10",
-    ).label("score_range")
 
     results = db.execute(
-        select(
-            bucket,
-            func.count(Anime.id).label("anime_count"),
-        )
-        .where(Anime.score.is_not(None))
-        .group_by(bucket)
-        .order_by(bucket)
-    ).all()
-
-    return [
-        {"score_range": score_range, "anime_count": count}
-        for score_range, count in results
-    ]
-
-
-# 4. Anime catalog trends by year
-@router.get("/trends")
-def get_yearly_trends(db: Session = Depends(get_db)):
-    results = db.execute(
-        select(
-            Anime.season_year.label("year"),
-            func.count(Anime.id).label("anime_count"),
-            func.avg(Anime.score).label("average_score"),
-        )
-        .where(Anime.season_year.is_not(None))
-        .group_by(Anime.season_year)
-        .order_by(Anime.season_year)
-    ).all()
+        text("""
+            SELECT genre, anime_count
+            FROM analytics.gold_genre_metrics
+            ORDER BY anime_count DESC
+        """)
+    ).mappings().all()
 
     return [
         {
-            "year": year,
-            "anime_count": count,
-            "average_score": (
-                round(float(avg_score), 2)
-                if avg_score is not None else None
-            ),
+            "genre": row["genre"],
+            "anime_count": row["anime_count"],
         }
-        for year, count, avg_score in results
+        for row in results
     ]
 
 
-# 5. Anime count by format (TV, MOVIE, OVA, etc.)
+# 3. Distribution of anime scores - Gold
+@router.get("/ratings")
+def get_rating_distribution(db: Session = Depends(get_db)):
+
+    results = db.execute(
+        text("""
+            SELECT score_category, anime_count
+            FROM analytics.gold_score_distribution
+            ORDER BY
+                CASE score_category
+                    WHEN 'Very Low' THEN 1
+                    WHEN 'Low' THEN 2
+                    WHEN 'Average' THEN 3
+                    WHEN 'Good' THEN 4
+                    WHEN 'Excellent' THEN 5
+                    ELSE 6
+                END
+        """)
+    ).mappings().all()
+
+    return [
+        {
+            "score_range": row["score_category"],
+            "anime_count": row["anime_count"],
+        }
+        for row in results
+    ]
+
+
+# 4. Anime catalog trends by year - Gold
+@router.get("/trends")
+def get_yearly_trends(db: Session = Depends(get_db)):
+
+    results = db.execute(
+        text("""
+            SELECT
+                season_year,
+                anime_count,
+                average_score
+            FROM analytics.gold_yearly_metrics
+            ORDER BY season_year
+        """)
+    ).mappings().all()
+
+    return [
+        {
+            "year": row["season_year"],
+            "anime_count": row["anime_count"],
+            "average_score": safe_float(row["average_score"]),
+        }
+        for row in results
+    ]
+
+
+# 5. Anime count by format - Existing operational PostgreSQL
 @router.get("/formats")
 def get_format_distribution(db: Session = Depends(get_db)):
+
     results = db.execute(
         select(
             Anime.anime_format,
@@ -134,16 +155,20 @@ def get_format_distribution(db: Session = Depends(get_db)):
     ]
 
 
-# 6. Highest-rated anime
+# 6. Highest-rated anime - Existing operational PostgreSQL
 @router.get("/top-rated")
 def get_top_rated(
     limit: int = Query(default=10, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
+
     results = db.scalars(
         select(Anime)
         .where(Anime.score.is_not(None))
-        .order_by(Anime.score.desc(), Anime.popularity.desc().nullslast())
+        .order_by(
+            Anime.score.desc(),
+            Anime.popularity.desc().nullslast()
+        )
         .limit(limit)
     ).all()
 
@@ -163,12 +188,13 @@ def get_top_rated(
     ]
 
 
-# 7. Most popular anime according to AniList
+# 7. Most popular anime - Existing operational PostgreSQL
 @router.get("/popularity")
 def get_popular_anime(
     limit: int = Query(default=10, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
+
     results = db.scalars(
         select(Anime)
         .where(Anime.popularity.is_not(None))
@@ -190,27 +216,27 @@ def get_popular_anime(
     ]
 
 
-# 8. Average score for each genre
+# 8. Average score for each genre - Gold
 @router.get("/genre-scores")
 def get_genre_scores(db: Session = Depends(get_db)):
+
     results = db.execute(
-        select(
-            Genre.name,
-            func.count(distinct(Anime.id)).label("anime_count"),
-            func.avg(Anime.score).label("average_score"),
-        )
-        .select_from(Genre)
-        .join(Genre.anime)
-        .where(Anime.score.is_not(None))
-        .group_by(Genre.id, Genre.name)
-        .order_by(func.avg(Anime.score).desc())
-    ).all()
+        text("""
+            SELECT
+                genre,
+                anime_count,
+                average_score
+            FROM analytics.gold_genre_metrics
+            WHERE average_score IS NOT NULL
+            ORDER BY average_score DESC
+        """)
+    ).mappings().all()
 
     return [
         {
-            "genre": name,
-            "anime_count": count,
-            "average_score": round(float(avg_score), 2),
+            "genre": row["genre"],
+            "anime_count": row["anime_count"],
+            "average_score": safe_float(row["average_score"]),
         }
-        for name, count, avg_score in results
+        for row in results
     ]

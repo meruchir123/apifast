@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { searchAnime } from '../../api/anime';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useAuth } from '../../context/AuthContext';
+import { LogOut } from 'lucide-react';
 function useSearch() {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState([]);
@@ -31,6 +33,13 @@ function useSearch() {
 }
 export function Header({ title, subtitle }) {
     const { query, setQuery, results, loading, open, setOpen, selectAnime, clear } = useSearch();
+    const { user, signOut } = useAuth();
+const navigate = useNavigate();
+
+function handleLogout() {
+  signOut();
+  navigate('/login', { replace: true });
+}
     return (<header className="bg-white border-b border-slate-200 px-6 py-4">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
@@ -47,6 +56,21 @@ export function Header({ title, subtitle }) {
                 <X className="w-3.5 h-3.5"/>
               </button>)}
           </div>
+          {user && (
+  <div className="flex items-center gap-3 shrink-0">
+    <span className="text-sm text-slate-600 hidden sm:block">
+      {user.full_name || user.email}
+    </span>
+
+    <button
+      onClick={handleLogout}
+      className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+    >
+      <LogOut className="w-4 h-4" />
+      Logout
+    </button>
+  </div>
+)}
 
           {/* Dropdown */}
           {open && (<div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-80 overflow-y-auto" role="listbox" aria-label="Search results">

@@ -1,14 +1,25 @@
-import { simulateDelay } from './client';
-import { MOCK_PIPELINE_NODES, MOCK_PIPELINE_RUNS, MOCK_PIPELINE_STATS, } from '../data/mockData';
+
+import { apiClient } from './client';
+
+// Handle both direct API responses and wrapped responses.
+function unwrapResponse(response) {
+    return response?.value ?? response;
+}
+
+// Fetch pipeline stage statuses
 export async function getPipelineStatus() {
-    await simulateDelay(null, 400);
-    return MOCK_PIPELINE_NODES;
+    const response = await apiClient.get('/api/pipeline/status');
+    return unwrapResponse(response);
 }
+
+// Fetch pipeline execution history
 export async function getPipelineRuns() {
-    await simulateDelay(null);
-    return MOCK_PIPELINE_RUNS;
+    const response = await apiClient.get('/api/pipeline/runs');
+    return unwrapResponse(response);
 }
+
+// Fetch pipeline statistics
 export async function getPipelineStats() {
-    await simulateDelay(null, 200);
-    return MOCK_PIPELINE_STATS;
+    const response = await apiClient.get('/api/pipeline/stats');
+    return unwrapResponse(response);
 }

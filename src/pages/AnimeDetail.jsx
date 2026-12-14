@@ -22,6 +22,7 @@ import { getAnimeById } from '../api/anime';
 import { getAnimeReviews } from '../api/reviews';
 import { getRecommendations } from '../api/recommendations';
 import { FALLBACK_IMAGE } from '../data/mockData';
+import { WatchlistButton } from '../components/anime/WatchlistButton';
 
 function DetailStat({ label, value, icon }) {
   return (
@@ -187,6 +188,7 @@ export function AnimeDetail() {
             }}
           />
         </div>
+        import { WatchlistButton } from '../components/anime/WatchlistButton';
 
         <div className="flex-1 min-w-0">
           <h1 className="text-3xl font-bold text-slate-900 leading-tight">
