@@ -12,6 +12,8 @@ import {
   getCurrentUser,
 } from '../api/auth';
 
+import { updateProfile as updateProfileRequest } from '../api/auth';
+
 import {
   saveToken,
   clearToken,
@@ -84,6 +86,17 @@ export function AuthProvider({ children }) {
     return signIn(email, password);
   }
 
+  async function updateProfile(fullName) {
+  const updatedUser = await updateProfileRequest({
+    full_name: fullName.trim(),
+  });
+
+  setUser(updatedUser);
+
+  return updatedUser;
+}
+
+
   function signOut() {
     clearToken();
     setUser(null);
@@ -97,6 +110,7 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(user),
         signIn,
         signUp,
+        updateProfile,
         signOut,
       }}
     >

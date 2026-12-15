@@ -6,6 +6,7 @@ import jwt
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from pydantic import BaseModel,Field
 
 from ..db.database import get_db
 from ..models.users import User
@@ -21,6 +22,8 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 bearer_scheme = HTTPBearer()
 
+class ProfileUpdateRequest(BaseModel):
+    full_name: str = Field(min_length=1, max_length=100)
 
 def get_current_user(
     credentials: Annotated[
@@ -119,4 +122,25 @@ def login(
 def get_profile(
     current_user: Annotated[User, Depends(get_current_user)],
 ):
+    return current_user
+
+@router.patch("/me", response_model=UserResponse)
+def update_profile(
+    data: ProfileUpdateRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    full_name = data.full_name.strip()
+
+    if not full_name:
+        raise HTTPException(
+            status_code=422,
+            detail="Display name cannot be empty",
+        )
+
+    current_user.full_name = full_name
+
+    db.commit()
+    db.refresh(current_user)
+
     return current_user
